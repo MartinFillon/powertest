@@ -70,3 +70,28 @@ fn hash<T: Hash>(t: &T) -> u64 {
     t.hash(&mut hasher);
     hasher.finish()
 }
+
+pub fn check_dump_dir(dump_dir: &str, output_strings: Vec<String>) -> bool {
+    let dump_path = Path::new(dump_dir);
+    if !(dump_path.exists() && dump_path.is_dir()) {
+        return false;
+    }
+
+    for content in &output_strings {
+        let args_line = content.lines().nth(1).unwrap_or("");
+        let args = args_line
+            .split("args = \"")
+            .nth(1)
+            .unwrap_or("")
+            .trim_end_matches('\"')
+            .replace([' ', '/'], "_") // This is to handle the "tests/itest" in ARGS
+            .replace(&['<', '>', ':', '"', '/', '\\', '|', '?', '*'][..], "_"); // Sanitize for Windows
+
+        let file_path = dump_path.join(format!("ptest_{:x}.toml", hash(&args)));
+        if !file_path.exists() {
+            return false;
+        }
+    }
+
+    true
+}

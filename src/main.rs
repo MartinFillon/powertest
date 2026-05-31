@@ -7,9 +7,7 @@ mod math;
 mod parser;
 mod utils;
 
-fn main() -> std::io::Result<()> {
-    let matches = crate::cli::build_cli().get_matches();
-
+fn generate(matches: &clap::ArgMatches) -> std::io::Result<()> {
     let mut config;
 
     if let Some(config_file) = matches.get_one::<String>("config") {
@@ -96,4 +94,30 @@ fn main() -> std::io::Result<()> {
     crate::fs::dump_dir(&dump_dir, output_strings);
 
     Ok(())
+}
+
+fn check(matches: &clap::ArgMatches) -> std::io::Result<()> {
+    let mut config;
+
+    if let Some(config_file) = matches.get_one::<String>("config") {
+        config = crate::data::Config::load(config_file);
+    } else {
+        config = crate::data::Config::load(data::CONFIG);
+    }
+
+    if let Some(dump_dir) = matches.get_one::<String>("dump") {
+        config.dump_dir = Some(dump_dir.to_string());
+    }
+
+    Ok(())
+}
+
+fn main() -> std::io::Result<()> {
+    let matches = crate::cli::build_cli().get_matches();
+
+    match matches.subcommand() {
+        Some(("generate", sub_matches)) => generate(sub_matches),
+        Some(("check", sub_matches)) => check(sub_matches),
+        _ => unreachable!(),
+    }
 }
